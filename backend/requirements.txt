@@ -4,8 +4,9 @@ uvicorn[standard]
 python-multipart
 pymupdf
 python-dotenv
-sentence-transformers
-scikit-learn
+fastembed
+numpy
 sqlalchemy
 psycopg[binary]
 reportlab
+psutil

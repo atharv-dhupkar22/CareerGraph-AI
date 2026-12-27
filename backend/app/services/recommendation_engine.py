@@ -2,15 +2,11 @@
 from app.services.matching_engine import model
 from app.services.resume_parser import extract_skills
 
-from sklearn.metrics.pairwise import cosine_similarity
 
-
-# Career profiles used by the recommendation engine.
 CAREER_ROLES = [
     {
         "role": "Python Developer",
-        "description": "Python programming, backend development, "
-                       "API development, Django, FastAPI and SQL.",
+        "description": "Python programming, backend development, API development, Django, FastAPI and SQL.",
         "skills": [
             "Python", "Django", "FastAPI", "SQL",
             "PostgreSQL", "REST API", "Git"
@@ -18,9 +14,7 @@ CAREER_ROLES = [
     },
     {
         "role": "Backend Developer",
-        "description": "Backend software engineering, REST APIs, "
-                       "database management, server-side programming "
-                       "and scalable applications.",
+        "description": "Backend software engineering, REST APIs, database management, server-side programming and scalable applications.",
         "skills": [
             "Python", "Java", "Node.js", "FastAPI",
             "Django", "SQL", "PostgreSQL", "Docker", "Git"
@@ -28,9 +22,7 @@ CAREER_ROLES = [
     },
     {
         "role": "AI/ML Engineer",
-        "description": "Artificial intelligence, machine learning, "
-                       "deep learning, NLP, model development "
-                       "and data processing.",
+        "description": "Artificial intelligence, machine learning, deep learning, NLP, model development and data processing.",
         "skills": [
             "Python", "Machine Learning", "Deep Learning",
             "Artificial Intelligence", "NLP",
@@ -40,8 +32,7 @@ CAREER_ROLES = [
     },
     {
         "role": "Data Analyst",
-        "description": "Data analytics, SQL queries, data visualization, "
-                       "business intelligence, statistics and reporting.",
+        "description": "Data analytics, SQL queries, data visualization, business intelligence, statistics and reporting.",
         "skills": [
             "Python", "SQL", "Pandas", "NumPy",
             "Power BI", "Tableau", "Excel"
@@ -49,9 +40,7 @@ CAREER_ROLES = [
     },
     {
         "role": "Full Stack Developer",
-        "description": "Frontend and backend web development, "
-                       "React, JavaScript, TypeScript, databases "
-                       "and API integration.",
+        "description": "Frontend and backend web development, React, JavaScript, TypeScript, databases and API integration.",
         "skills": [
             "HTML", "CSS", "JavaScript", "TypeScript",
             "React", "Next.js", "Node.js",
@@ -60,9 +49,7 @@ CAREER_ROLES = [
     },
     {
         "role": "Cloud Developer",
-        "description": "Cloud computing, AWS services, "
-                       "application deployment, Docker, "
-                       "infrastructure and backend development.",
+        "description": "Cloud computing, AWS services, application deployment, Docker, infrastructure and backend development.",
         "skills": [
             "Python", "AWS", "Docker", "Git",
             "Java", "Node.js", "REST API"
@@ -72,44 +59,43 @@ CAREER_ROLES = [
 
 
 def recommend_career_roles(resume_text: str) -> list:
+    """
+    Recommend career roles using semantic similarity
+    and technical skill coverage.
+    """
 
     if not resume_text.strip():
         raise ValueError("Resume text cannot be empty.")
 
     resume_skills = extract_skills(resume_text)
 
-    # Generate embedding for the resume.
-    resume_embedding = model.encode(
-        [resume_text],
-        normalize_embeddings=True
-    )
-
-    recommendations = []
-
-    for career in CAREER_ROLES:
-
-        role_text = (
+    role_texts = [
+        (
             career["role"] + ". "
             + career["description"] + ". "
             + "Required skills: "
             + ", ".join(career["skills"])
         )
+        for career in CAREER_ROLES
+    ]
 
-        # Generate role embedding.
-        role_embedding = model.encode(
-            [role_text],
-            normalize_embeddings=True
-        )
+    # Encode resume and all career descriptions together.
+    embeddings = model.encode(
+        [resume_text] + role_texts,
+        normalize_embeddings=True
+    )
 
-        # Calculate semantic similarity.
+    resume_embedding = embeddings[0]
+    role_embeddings = embeddings[1:]
+
+    recommendations = []
+
+    for index, career in enumerate(CAREER_ROLES):
+
         semantic_score = float(
-            cosine_similarity(
-                resume_embedding,
-                role_embedding
-            )[0][0]
+            resume_embedding @ role_embeddings[index]
         ) * 100
 
-        # Identify skill coverage.
         matching_skills = [
             skill for skill in career["skills"]
             if skill in resume_skills
@@ -124,7 +110,6 @@ def recommend_career_roles(resume_text: str) -> list:
             len(matching_skills) / len(career["skills"])
         ) * 100
 
-        # Weighted recommendation score.
         final_score = (
             semantic_score * 0.60
             + skill_score * 0.40
@@ -132,18 +117,17 @@ def recommend_career_roles(resume_text: str) -> list:
 
         recommendations.append({
             "role": career["role"],
-            "match_percentage": round(final_score, 2),
+            "match_percentage": round(
+                max(0, min(final_score, 100)), 2
+            ),
             "semantic_similarity": round(
-                semantic_score, 2
+                max(0, min(semantic_score, 100)), 2
             ),
-            "skill_match_percentage": round(
-                skill_score, 2
-            ),
+            "skill_match_percentage": round(skill_score, 2),
             "matching_skills": matching_skills,
             "missing_skills": missing_skills
         })
 
-    # Rank roles from highest to lowest score.
     recommendations.sort(
         key=lambda item: item["match_percentage"],
         reverse=True
