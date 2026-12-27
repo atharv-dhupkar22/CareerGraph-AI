@@ -1,4 +1,5 @@
- "use client";
+
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
@@ -15,7 +16,7 @@ interface ResumeResult {
   extracted_characters?: number;
 }
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function ResumeAnalyzer() {
   const [darkMode, setDarkMode] = useState(false);
@@ -73,6 +74,13 @@ export default function ResumeAnalyzer() {
   async function analyzeResume() {
     if (!file) {
       setError("Please select a resume first.");
+      return;
+    }
+
+    if (!API_URL) {
+      setError(
+        "Backend URL is not configured. Set NEXT_PUBLIC_API_URL in your frontend environment file."
+      );
       return;
     }
 
