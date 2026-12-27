@@ -4,8 +4,8 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 
-const API_URL = "http://127.0.0.1:8000";
-
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 interface MatchAnalysis {
   id?: number;
@@ -153,14 +153,14 @@ export default function AnalysisHistory() {
       if (!matchingResponse.ok) {
         throw new Error(
           matchingData.detail ||
-          "Unable to retrieve job matching history."
+            "Unable to retrieve job matching history."
         );
       }
 
       if (!careerResponse.ok) {
         throw new Error(
           careerData.detail ||
-          "Unable to retrieve career history."
+            "Unable to retrieve career history."
         );
       }
 
@@ -186,16 +186,18 @@ export default function AnalysisHistory() {
       setCareers(careerRecords);
       setRoadmaps(roadmapRecords);
       setSearched(true);
-
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : "Something went wrong.";
 
-      if (message.toLowerCase().includes("failed to fetch")) {
+      if (
+        message.toLowerCase().includes("failed to fetch") ||
+        message.toLowerCase().includes("networkerror")
+      ) {
         setError(
-          "Cannot connect to FastAPI. Check that your backend is running and CORS is configured."
+          "Cannot connect to the CareerGraph AI backend. Please check that the deployed backend is running and CORS is configured."
         );
       } else {
         setError(message);
@@ -254,8 +256,9 @@ export default function AnalysisHistory() {
 
       window.URL.revokeObjectURL(url);
 
-      setDownloadSuccess("Your career report has been downloaded successfully.");
-
+      setDownloadSuccess(
+        "Your career report has been downloaded successfully."
+      );
     } catch (err) {
       setDownloadError(
         err instanceof Error
@@ -296,7 +299,7 @@ export default function AnalysisHistory() {
   return (
     <main className={`min-h-screen ${bg} transition-colors duration-300 md:flex`}>
       <Sidebar />
-{/* Main */}
+
       <section className={`min-w-0 flex-1 md:ml-[250px] ${bg}`}>
         <header
           className={`flex h-[76px] items-center justify-between border-b px-5 md:px-10 ${border} ${panel}`}
@@ -319,7 +322,6 @@ export default function AnalysisHistory() {
         </header>
 
         <div className="mx-auto max-w-[1100px] px-5 py-10 md:px-10">
-          {/* Heading */}
           <section className="mb-10">
             <p className={`text-[11px] font-semibold uppercase tracking-[3px] ${muted}`}>
               Your activity and progress
@@ -339,7 +341,6 @@ export default function AnalysisHistory() {
             </p>
           </section>
 
-          {/* Search */}
           <section className={`border p-6 md:p-8 ${border} ${panel}`}>
             <h2 className="text-base font-semibold">
               Retrieve your history
@@ -383,10 +384,8 @@ export default function AnalysisHistory() {
             )}
           </section>
 
-          {/* Results */}
           {searched && (
             <section className="mt-12 space-y-10">
-              {/* Summary and PDF Download */}
               <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div>
                   <p className={`text-[10px] uppercase tracking-[2px] ${muted}`}>
@@ -456,7 +455,6 @@ export default function AnalysisHistory() {
                 ))}
               </div>
 
-              {/* Job Matching History */}
               <section>
                 <div className="mb-5">
                   <h2 className="text-xl font-semibold">
@@ -566,7 +564,6 @@ export default function AnalysisHistory() {
                 )}
               </section>
 
-              {/* Career History */}
               <section>
                 <div className="mb-5">
                   <h2 className="text-xl font-semibold">
@@ -641,7 +638,6 @@ export default function AnalysisHistory() {
                 )}
               </section>
 
-              {/* Roadmap History */}
               <section>
                 <div className="mb-5">
                   <h2 className="text-xl font-semibold">

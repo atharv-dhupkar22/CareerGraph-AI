@@ -1,9 +1,11 @@
- "use client";
+
+"use client";
 
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 interface RoadmapTask {
   focus?: string;
@@ -159,9 +161,12 @@ export default function LearningRoadmap() {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
 
-      if (message.toLowerCase().includes("failed to fetch")) {
+      if (
+        message.toLowerCase().includes("failed to fetch") ||
+        message.toLowerCase().includes("networkerror")
+      ) {
         setError(
-          "Cannot connect to FastAPI. Check that your backend is running."
+          "Cannot connect to the CareerGraph AI backend. Please check that the deployed backend is running and CORS is configured."
         );
       } else {
         setError(message);

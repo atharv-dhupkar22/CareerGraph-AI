@@ -1,10 +1,12 @@
- "use client";
+
+"use client";
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 interface MatchAnalysis {
   semantic_similarity: number;
@@ -115,9 +117,12 @@ function JobMatchingContent() {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
 
-      if (message.toLowerCase().includes("failed to fetch")) {
+      if (
+        message.toLowerCase().includes("failed to fetch") ||
+        message.toLowerCase().includes("networkerror")
+      ) {
         setError(
-          "Cannot connect to the backend. Make sure FastAPI is running and CORS is configured."
+          "Cannot connect to the CareerGraph AI backend. Please check that the deployed backend is running and CORS is configured."
         );
       } else {
         setError(message);

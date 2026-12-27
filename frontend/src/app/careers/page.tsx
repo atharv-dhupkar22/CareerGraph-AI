@@ -1,4 +1,5 @@
- "use client";
+
+"use client";
 
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
@@ -26,7 +27,8 @@ interface CareerResponse {
   };
 }
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export default function CareerPaths() {
   const [darkMode, setDarkMode] = useState(false);
@@ -86,10 +88,13 @@ export default function CareerPaths() {
       const formData = new FormData();
       formData.append("resume_id", resumeId.trim());
 
-      const response = await fetch(`${API_URL}/api/v1/career/recommend`, {
-        method: "POST",
-        body: formData,
-      });
+      const response = await fetch(
+        `${API_URL}/api/v1/career/recommend`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
 
       const data = await response.json();
 
@@ -110,9 +115,12 @@ export default function CareerPaths() {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
 
-      if (message.toLowerCase().includes("failed to fetch")) {
+      if (
+        message.toLowerCase().includes("failed to fetch") ||
+        message.toLowerCase().includes("networkerror")
+      ) {
         setError(
-          "Cannot connect to FastAPI. Make sure your backend is running and CORS is configured."
+          "Cannot connect to the CareerGraph AI backend. Please check that the deployed backend is running and CORS is configured."
         );
       } else {
         setError(message);

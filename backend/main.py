@@ -1,6 +1,15 @@
-from fastapi import FastAPI
+
+import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.database import Base, engine, check_database_connection
+
+# Import all models so SQLAlchemy registers their tables.
+from app import models
 
 from app.routes.resume import router as resume_router
 from app.routes.matching import router as matching_router
@@ -9,23 +18,56 @@ from app.routes.dashboard import router as dashboard_router
 from app.routes.report import router as report_router
 from app.routes.jobs import router as jobs_router
 
-from app.database import check_database_connection
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Initialise database tables when the backend starts.
+    """
+    print("Starting CareerGraph AI...")
+
+    try:
+        Base.metadata.create_all(bind=engine)
+        print("Database tables checked successfully.")
+    except Exception as error:
+        print(f"Database initialisation failed: {error}")
+        raise
+
+    yield
+
+    print("CareerGraph AI shutting down.")
 
 
 app = FastAPI(
     title="CareerGraph AI",
     description="An AI-powered intelligent career navigation platform.",
-    version="1.1.0"
+    version="1.1.0",
+    lifespan=lifespan
 )
 
 
-# CORS Configuration
+# CORS configuration
+allowed_origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+]
+
+frontend_url = os.getenv("FRONTEND_URL", "").strip()
+
+if frontend_url:
+    allowed_origins.append(frontend_url.rstrip("/"))
+
+frontend_urls = os.getenv("FRONTEND_URLS", "")
+
+for url in frontend_urls.split(","):
+    url = url.strip().rstrip("/")
+    if url and url not in allowed_origins:
+        allowed_origins.append(url)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -81,13 +123,13 @@ def database_health():
     if connected:
         return {
             "status": "connected",
-            "database": "careergraph_db",
+            "database": "PostgreSQL",
             "message": "PostgreSQL connection successful."
         }
 
     return {
         "status": "disconnected",
-        "database": "careergraph_db",
+        "database": "PostgreSQL",
         "message": "Unable to connect to PostgreSQL."
     }
 
